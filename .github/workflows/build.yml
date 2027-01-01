@@ -20,13 +20,17 @@ jobs:
           node --check src/tiktok-mod/UiAssets/hud.js
           node --check src/setup/setup.js
 
-      - name: Fetch WebView2 SDK, Xray-core & yt-dlp
+      - name: Fetch WebView2 SDK, uBlock Origin Lite, Xray-core & yt-dlp
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path vendor/webview2, vendor/xray, vendor/yt-dlp | Out-Null
+          New-Item -ItemType Directory -Force -Path vendor/webview2, vendor/ubol, vendor/xray, vendor/yt-dlp | Out-Null
           Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40" -OutFile vendor/wv2.zip
           Expand-Archive vendor/wv2.zip -DestinationPath vendor/webview2 -Force
           Remove-Item vendor/wv2.zip -Force
+
+          Invoke-WebRequest -Uri "https://github.com/uBlockOrigin/uBOL-home/releases/download/2027.101.1756/uBOLite_2027.101.1756.edge.zip" -OutFile vendor/ubol/uBOLite.edge.zip
+          $uh = (Get-FileHash -Algorithm SHA256 -Path vendor/ubol/uBOLite.edge.zip).Hash.ToLowerInvariant()
+          if ($uh -ne "8fa49486b39be0b5e394b681ab443577565974d8ea29c789e50cfd90c5305f53") { throw "uBOLite SHA-256 mismatch: $uh" }
 
           Invoke-WebRequest -Uri "https://github.com/XTLS/Xray-core/releases/latest/download/Xray-windows-64.zip" -OutFile vendor/xray.zip
           Expand-Archive vendor/xray.zip -DestinationPath vendor/xray -Force
@@ -41,7 +45,7 @@ jobs:
       - name: Smoke self-test
         shell: pwsh
         run: |
-          Expand-Archive -Path ".\dist\TikTokMod-Portable-1.0.0-x64.zip" -DestinationPath "smoke-test" -Force
+          Expand-Archive -Path ".\dist\TikTokMod-Portable-1.1.0-x64.zip" -DestinationPath "smoke-test" -Force
           $p = Start-Process -FilePath ".\smoke-test\TikTokMod.exe" -ArgumentList "--self-test","--out","selftest.json" -Wait -PassThru
           Get-Content selftest.json
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }

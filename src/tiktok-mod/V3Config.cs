@@ -42,6 +42,8 @@ namespace TikTokMod
         public bool startMuted { get; set; }
         public bool autoScroll { get; set; }
         public bool hidePromoAndLive { get; set; }
+        public bool adBlockEnabled { get; set; } // Real uBlock Origin Lite MV3 extension + LocalGateway ad rules
+        public string liveSkipMode { get; set; } // 'skip' | 'hide' | 'off'
         public bool cleanLayout { get; set; }
         public bool pauseOnMinimize { get; set; }
         public bool hardwareAcceleration { get; set; }
@@ -57,6 +59,11 @@ namespace TikTokMod
         public static readonly HashSet<string> ValidFeedPresets = new HashSet<string>(StringComparer.Ordinal)
         {
             "ru-global", "cis-baltic", "eu-fast", "any"
+        };
+
+        public static readonly HashSet<string> ValidLiveSkipModes = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "skip", "hide", "off"
         };
 
         public AppConfig()
@@ -78,7 +85,9 @@ namespace TikTokMod
             minimizeToTray = false;
             startMuted = false;
             autoScroll = false;
-            hidePromoAndLive = true; // Default ON: block/hide/skip LIVE streams and ads; toggleable in "Мод"
+            hidePromoAndLive = true; // Kept synced for backward compatibility
+            adBlockEnabled = true;   // Default ON: real uBlock Origin Lite MV3 browser extension
+            liveSkipMode = "skip";   // Default: hide & auto-skip LIVE streams in feed
             cleanLayout = false;
             pauseOnMinimize = true;  // Inspired by TikTok-Now: silence/pause when minimized
             hardwareAcceleration = true;
@@ -169,6 +178,10 @@ namespace TikTokMod
             cfg.startMuted = src.startMuted;
             cfg.autoScroll = src.autoScroll;
             cfg.hidePromoAndLive = src.hidePromoAndLive;
+            cfg.adBlockEnabled = src.adBlockEnabled;
+            string lsm = (src.liveSkipMode ?? "skip").Trim().ToLowerInvariant();
+            cfg.liveSkipMode = AppConfig.ValidLiveSkipModes.Contains(lsm) ? lsm : "skip";
+            cfg.hidePromoAndLive = cfg.adBlockEnabled || cfg.liveSkipMode != "off";
             cfg.cleanLayout = src.cleanLayout;
             cfg.pauseOnMinimize = src.pauseOnMinimize;
             cfg.hardwareAcceleration = src.hardwareAcceleration;

@@ -260,12 +260,36 @@
     $('tg-sticky').checked = Boolean(c.stickyCountry);
     if (document.activeElement !== $('inp-excluded')) $('inp-excluded').value = (c.excludedCountries || []).join(', ');
     $('tg-autoscroll').checked = Boolean(c.autoScroll);
-    $('tg-hidepromo').checked = Boolean(c.hidePromoAndLive);
-    const scp = $('skip-count-pill');
-    if (scp) {
-      scp.textContent = c.hidePromoAndLive
-        ? `Активно · пропущено: ${app.skippedCount || 0}`
-        : 'Выключено — стримы и реклама показаны';
+    const ab = s.adblock || {};
+    const abOn = c.adBlockEnabled !== false;
+    $('tg-adblock').checked = abOn;
+    const ubolPill = $('ubol-pill');
+    if (ubolPill) {
+      ubolPill.textContent = !ab.available ? 'Фолбэк' : (ab.enabled ? 'Вкл' : 'Выкл');
+    }
+    const ubolNote = $('ubol-note');
+    if (ubolNote) {
+      if (ab.available && ab.enabled) {
+        ubolNote.textContent = `Активно · ${ab.name || 'uBlock Origin Lite'} (пропущено рекламы: ${app.skippedAdsCount || 0})`;
+      } else if (ab.available && !ab.enabled) {
+        ubolNote.textContent = 'Расширение выключено — реклама показана';
+      } else if (ab.error) {
+        ubolNote.textContent = `Сетевой фильтр · ${ab.error}`;
+      } else {
+        ubolNote.textContent = 'Блокировка рекламы в WebView2 (MV3)';
+      }
+    }
+    $('btn-ubol-settings').disabled = !ab.available;
+
+    const liveMode = c.liveSkipMode || 'skip';
+    document.querySelectorAll('.live-seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.live === liveMode));
+    const lsp = $('live-skip-pill');
+    if (lsp) lsp.textContent = `${app.skippedLiveCount || 0} пропущено`;
+    const lmn = $('live-mode-note');
+    if (lmn) {
+      lmn.textContent = liveMode === 'skip'
+        ? 'Стримы скрываются и автоматически пропускаются с выключенным звуком.'
+        : (liveMode === 'hide' ? 'Кнопки и карточки LIVE скрыты без автопрокрутки.' : 'LIVE-стримы отображаются как в обычном TikTok.');
     }
     $('tg-clean').checked = Boolean(c.cleanLayout);
     $('tg-pausemin').checked = Boolean(c.pauseOnMinimize);
@@ -336,7 +360,11 @@
     bindChk('tg-failover', 'autoFailover');
     bindChk('tg-sticky', 'stickyCountry');
     bindChk('tg-autoscroll', 'autoScroll');
-    bindChk('tg-hidepromo', 'hidePromoAndLive');
+    bindChk('tg-adblock', 'adBlockEnabled');
+    $('btn-ubol-settings').addEventListener('click', () => api.invoke('adblock:open-settings').catch(() => {}));
+    document.querySelectorAll('.live-seg-btn').forEach((b) => b.addEventListener('click', () => {
+      api.invoke('config:update', { liveSkipMode: b.dataset.live });
+    }));
     bindChk('tg-clean', 'cleanLayout');
     bindChk('tg-pausemin', 'pauseOnMinimize');
     bindChk('tg-pin', 'alwaysOnTop');

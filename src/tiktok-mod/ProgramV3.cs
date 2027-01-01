@@ -66,8 +66,8 @@ namespace TikTokMod
                 if (!hasWv2)
                 {
                     DialogResult dr = MessageBox.Show(
-                        "Для работы TikTok Mod v1.0 требуется Microsoft Edge WebView2 Runtime.\n\nОткрыть официальную страницу Microsoft?",
-                        "TikTok Mod v1.0", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                        "Для работы TikTok Mod v1.1 требуется Microsoft Edge WebView2 Runtime.\n\nОткрыть официальную страницу Microsoft?",
+                        "TikTok Mod v1.1", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
                     if (dr == DialogResult.Yes)
                     {
                         try { System.Diagnostics.Process.Start("https://developer.microsoft.com/microsoft-edge/webview2/"); } catch { }
@@ -113,13 +113,18 @@ namespace TikTokMod
             bool xrayReady = !string.IsNullOrEmpty(xrayPath);
             string wvVer = GetWebView2Version();
 
+            string ubolDir = new ExtensionManager(paths, new AppLogger(paths.LogFile)).FindOrExtractExtensionDir();
+            bool ubolReady = !string.IsNullOrEmpty(ubolDir);
             string json = new JavaScriptSerializer().Serialize(new
             {
-                ok = usBlockedByDefault && defCfg.hidePromoAndLive && allowOk && sigOk && xrayReady && !string.IsNullOrEmpty(wvVer),
-                version = "1.0.0",
+                ok = usBlockedByDefault && defCfg.adBlockEnabled && defCfg.liveSkipMode == "skip" && allowOk && sigOk && xrayReady && !string.IsNullOrEmpty(wvVer),
+                version = "1.1.0",
                 webview2 = wvVer,
                 usExcludedByDefault = usBlockedByDefault,
-                adsAndLiveBlockedByDefault = defCfg.hidePromoAndLive,
+                adsAndLiveBlockedByDefault = defCfg.adBlockEnabled && defCfg.liveSkipMode == "skip",
+                adBlockExtensionAvailable = ubolReady,
+                adBlockExtensionDir = ubolDir ?? "",
+                liveSkipModeDefault = defCfg.liveSkipMode,
                 proxySourcesCount = ProxySources.SourceCount,
                 videoUrlAllowlistOk = allowOk,
                 videoSignatureGuardOk = sigOk,
@@ -130,7 +135,7 @@ namespace TikTokMod
             });
             if (!string.IsNullOrEmpty(outFile)) File.WriteAllText(outFile, json, System.Text.Encoding.UTF8);
             else Console.WriteLine(json);
-            return (usBlockedByDefault && defCfg.hidePromoAndLive && allowOk && sigOk && xrayReady && !string.IsNullOrEmpty(wvVer)) ? 0 : 1;
+            return (usBlockedByDefault && defCfg.adBlockEnabled && defCfg.liveSkipMode == "skip" && allowOk && sigOk && xrayReady && !string.IsNullOrEmpty(wvVer)) ? 0 : 1;
         }
 
         private static void EnsureEmbeddedWebView2()

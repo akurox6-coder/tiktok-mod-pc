@@ -228,9 +228,10 @@ progress.progress-ring::-webkit-progress-bar, progress.progress-ring::-webkit-pr
 /* Segmented 5-mode switch */
 .seg-wrap { display: flex; flex-direction: column; gap: 5px; }
 .seg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 3px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); }
-.seg-btn { padding: 7px 2px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.16s; }
-.seg-btn:hover { color: var(--text); }
-.seg-btn.active { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent-2) 16%, transparent)); color: #fff; box-shadow: inset 0 0 0 1px var(--border-hi); }
+.seg-3 { grid-template-columns: repeat(3, 1fr); }
+.seg-btn, .live-seg-btn { padding: 7px 2px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.16s; }
+.seg-btn:hover, .live-seg-btn:hover { color: var(--text); }
+.seg-btn.active, .live-seg-btn.active { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent-2) 16%, transparent)); color: #fff; box-shadow: inset 0 0 0 1px var(--border-hi); }
 .seg-hint { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); padding: 0 3px; }
 .seg-hint svg { width: 12px; height: 12px; flex: none; color: var(--accent); }
 

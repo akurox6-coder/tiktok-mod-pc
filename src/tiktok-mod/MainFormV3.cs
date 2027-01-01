@@ -48,6 +48,7 @@ namespace TikTokMod
         private readonly ConfigStore _configStore;
         private readonly ProxyManager _proxyManager;
         private readonly VpnManager _vpnManager;
+        private readonly ExtensionManager _extManager;
         private readonly LocalGateway _gateway;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
         private readonly EventWaitHandle _activateEvent;
@@ -86,7 +87,8 @@ namespace TikTokMod
         private bool _initialNavigationDone;
         private bool _firstTikTokSuccess;
         private bool _savingVideo;
-        private int _skippedCount;
+        private int _skippedLiveCount;
+        private int _skippedAdsCount;
         private int _autoReloadAttempts;
         private long _lastAutoReloadAt;
         private FormWindowState _prevWindowState = FormWindowState.Normal;
@@ -113,6 +115,7 @@ namespace TikTokMod
                     else _logger.Info(scope, msg);
                 });
             _vpnManager.SetPorts(FindFreeLoopbackPort(), FindFreeLoopbackPort());
+            _extManager = new ExtensionManager(_paths, _logger);
             _gateway = new LocalGateway(_proxyManager, _configStore, _logger);
 
             InitializeWindow();
@@ -130,6 +133,7 @@ namespace TikTokMod
 
             StartActivateListener();
             Load += MainFormV3_Load;
+            Activated += delegate { if (!_drawerOpen && !_waitVisible) FocusTikTokFeed(); };
             Resize += OnFormResize;
             Move += delegate { ScheduleSaveBounds(); };
             FormClosing += MainFormV3_FormClosing;
@@ -141,7 +145,7 @@ namespace TikTokMod
             AppConfig cfg = _configStore.Get();
             WindowBoundsConfig wb = cfg.windowBounds ?? new WindowBoundsConfig();
 
-            Text = "TikTok Mod v1.0";
+            Text = "TikTok Mod v1.1";
             FormBorderStyle = FormBorderStyle.None;
             BackColor = Color.FromArgb(7, 8, 15);
             MinimumSize = new Size(560, 520);
@@ -180,7 +184,7 @@ namespace TikTokMod
         private void InitializeTray()
         {
             ContextMenuStrip menu = new ContextMenuStrip();
-            _trayStatusItem = new ToolStripMenuItem("TikTok Mod v1.0") { Enabled = false };
+            _trayStatusItem = new ToolStripMenuItem("TikTok Mod v1.1") { Enabled = false };
             menu.Items.Add(_trayStatusItem);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Показать окно", null, delegate { ShowFromTray(); });
@@ -190,7 +194,7 @@ namespace TikTokMod
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Выход", null, delegate { _isQuitting = true; BeginUi(Close); });
 
-            _trayIcon = new NotifyIcon { Text = "TikTok Mod v1.0", ContextMenuStrip = menu, Visible = true };
+            _trayIcon = new NotifyIcon { Text = "TikTok Mod v1.1", ContextMenuStrip = menu, Visible = true };
             if (Icon != null) _trayIcon.Icon = Icon;
             _trayIcon.DoubleClick += delegate { ShowFromTray(); };
         }
@@ -267,17 +271,23 @@ namespace TikTokMod
             if (key == Keys.F5 && _tiktokReady) { _autoReloadAttempts = 0; _tiktokCore.Reload(); return true; }
             if (key == Keys.F11) { ToggleFullscreen(); return true; }
             if (key == Keys.Escape && _drawerOpen) { SetDrawerOpen(false); return true; }
+            if (!_drawerOpen && !_waitVisible && _tiktokReady && mods == Keys.None && (key == Keys.Down || key == Keys.Up) && !_tiktokView.ContainsFocus)
+            {
+                int dir = key == Keys.Down ? 1 : -1;
+                FocusTikTokFeed();
+                try { _tiktokCore.ExecuteScriptAsync("if(window.__ttModV3Step) window.__ttModV3Step(" + dir + ");"); } catch { }
+                return true;
+            }
             return base.ProcessCmdKey(ref msg, keyData);
         }
 
         private async void MainFormV3_Load(object sender, EventArgs e)
         {
-            // v1.0: Remember the user's last connection choice (proxy / vpn / auto / custom / direct).
-            // Fresh installs default to "proxy" (strict Proxy-First).
+            // v1.1: Remember user's last connection choice; real uBlock Origin Lite extension handles ads.
             AppConfig startCfg = _configStore.Get();
-            _gateway.SetBlockAds(startCfg.hidePromoAndLive);
-            _logger.Info("app", string.Format("Запуск TikTok Mod v1.0.0 (lastMode={0}, blockAdsLive={1}, mode={2}, vpnPort={3})",
-                startCfg.proxyMode, startCfg.hidePromoAndLive, _paths.Mode, _vpnManager.HttpPort));
+            _gateway.SetBlockAds(startCfg.adBlockEnabled);
+            _logger.Info("app", string.Format("Запуск TikTok Mod v1.1.0 (lastMode={0}, adBlock={1}, liveSkipMode={2}, mode={3}, vpnPort={4})",
+                startCfg.proxyMode, startCfg.adBlockEnabled, startCfg.liveSkipMode, _paths.Mode, _vpnManager.HttpPort));
             _gateway.Start(0);
 
             _waitVisible = true;
@@ -300,6 +310,7 @@ namespace TikTokMod
                 if (!startCfg.hardwareAcceleration) args.Append(" --disable-gpu");
 
                 CoreWebView2EnvironmentOptions ttOpts = new CoreWebView2EnvironmentOptions(args.ToString(), "ru-RU", null, false);
+                ttOpts.AreBrowserExtensionsEnabled = true;
                 _ttEnv = await CoreWebView2Environment.CreateAsync(null, _paths.SessionDir, ttOpts);
 
                 // Parallel topbar + wait splash + drawer + TikTok WebView2 (instant 0ms drawer open!)
@@ -343,7 +354,7 @@ namespace TikTokMod
             catch (Exception ex)
             {
                 _logger.Error("init", ex.Message);
-                MessageBox.Show("Ошибка запуска WebView2: " + ex.Message, "TikTok Mod v1.0", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Ошибка запуска WebView2: " + ex.Message, "TikTok Mod v1.1", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -593,7 +604,9 @@ namespace TikTokMod
             };
 
             core.WebMessageReceived += HandleTikTokTelemetryMessage;
-            // Inject sleek mod script (default-ON LIVE/ad blocker & instant auto-skipper, auto-scroll, theater mode, hotkeys)
+            // Load real open-source uBlock Origin Lite (MV3, GPL-3.0) browser extension into WebView2 profile!
+            await _extManager.EnsureLoadedAsync(core, _configStore.Get().adBlockEnabled);
+            // Inject sleek mod script (immediate ArrowDown/ArrowUp feed scroll, configurable LIVE auto-skip, auto-scroll, theater mode, hotkeys)
             await core.AddScriptToExecuteOnDocumentCreatedAsync(BuildModScript());
 
             // Russian Accept-Language preference on TikTok pages ONLY (never intercept video CDN chunks!)
@@ -625,6 +638,20 @@ namespace TikTokMod
             _tiktokReady = true;
         }
 
+        private void FocusTikTokFeed()
+        {
+            if (!_tiktokReady || _tiktokCore == null || _waitVisible || _drawerOpen || IsDisposed) return;
+            BeginUi(delegate
+            {
+                try
+                {
+                    if (_tiktokView != null && _tiktokView.Visible) _tiktokView.Focus();
+                    if (_tiktokCore != null) _tiktokCore.ExecuteScriptAsync("if(window.__ttModV3FocusFeed) window.__ttModV3FocusFeed();");
+                }
+                catch { }
+            });
+        }
+
         private void HandleTikTokTelemetryMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e)
         {
             try
@@ -636,11 +663,17 @@ namespace TikTokMod
                 if (d == null || !d.ContainsKey("type")) return;
                 if (Convert.ToString(d["type"]) == "ttmod:skipped")
                 {
-                    int cnt = _skippedCount + 1;
-                    string kind = d.ContainsKey("kind") ? Convert.ToString(d["kind"]) : "promo";
-                    if (d.ContainsKey("count")) { int parsed; if (int.TryParse(Convert.ToString(d["count"]), out parsed) && parsed > cnt) cnt = parsed; }
-                    _skippedCount = cnt;
-                    _logger.Info("filter", "Пропущен " + (kind == "live" ? "LIVE-стрим" : "рекламный ролик") + " (всего: " + _skippedCount + ")");
+                    string kind = d.ContainsKey("kind") ? Convert.ToString(d["kind"]) : "live";
+                    if (kind == "live")
+                    {
+                        _skippedLiveCount++;
+                        _logger.Info("filter", "Пропущен LIVE-стрим (всего стримов: " + _skippedLiveCount + ")");
+                    }
+                    else
+                    {
+                        _skippedAdsCount++;
+                        _logger.Info("filter", "Пропущен рекламный ролик (всего рекламы: " + _skippedAdsCount + ")");
+                    }
                     BeginUi(delegate
                     {
                         SendToast(kind == "live" ? "Стрим пропущен" : "Реклама пропущена", "info");
@@ -655,34 +688,57 @@ namespace TikTokMod
         {
             return @"(function(){
   if (window.__ttModV3) return;
-  window.__ttModV3 = { autoScroll:false, hidePromo:true, clean:false };
-  window.__ttModV3Skipped = 0;
+  window.__ttModV3 = { autoScroll:false, adBlock:true, liveMode:'skip', clean:false };
+  window.__ttModV3SkippedLive = 0;
+  window.__ttModV3SkippedAds = 0;
   const skippedCards = new WeakSet();
   let lastSkipAt = 0;
+  let lastArrowAt = 0;
   let scanTimer = null;
+  let focusTries = 0;
 
   const style = document.createElement('style');
   style.id = 'tt-mod-v3-css';
   document.documentElement.appendChild(style);
 
   window.__ttModV3Apply = function(cfg){
-    window.__ttModV3 = cfg || window.__ttModV3;
+    window.__ttModV3 = Object.assign({ autoScroll:false, adBlock:true, liveMode:'skip', clean:false }, cfg || {});
     let css = 'html, body { color-scheme: dark; overscroll-behavior: contain; scroll-behavior: smooth; }\n';
-    css += '[data-e2e=""browse-video""], [data-e2e=""recommend-list-item-container""] { scroll-snap-align: start; }\n';
-    if (window.__ttModV3.hidePromo) {
-      css += '[data-e2e=""nav-live""], [data-e2e=""live-card""], [data-e2e=""browse-live""], [data-e2e=""video-live-badge""], [data-e2e=""live-badge""], [data-e2e=""live-tag""], [data-e2e=""download-app""], [data-e2e=""promotion-card""], [data-e2e=""ad-badge""], [data-e2e=""sponsored-label""], [data-e2e=""ad-label""], [class*=""DivDownloadApp""], [class*=""DivPromo""], [class*=""DivLiveBanner""], [class*=""DivAdLabel""], [class*=""DivAdWrapper""] { display:none !important; }\n';
-      scheduleSkipCheck(80);
+    css += '[data-e2e=""browse-video""], [data-e2e=""recommend-list-item-container""], [data-e2e=""feed-item""] { scroll-snap-align: start; }\n';
+    if (window.__ttModV3.adBlock) {
+      css += '[data-e2e=""download-app""], [data-e2e=""promotion-card""], [data-e2e=""ad-badge""], [data-e2e=""sponsored-label""], [data-e2e=""ad-label""], [class*=""DivDownloadApp""], [class*=""DivPromo""], [class*=""DivAdLabel""], [class*=""DivAdWrapper""] { display:none !important; }\n';
+    }
+    if (window.__ttModV3.liveMode === 'skip' || window.__ttModV3.liveMode === 'hide') {
+      css += '[data-e2e=""nav-live""], [data-e2e=""live-card""], [data-e2e=""browse-live""], [data-e2e=""video-live-badge""], [data-e2e=""live-badge""], [data-e2e=""live-tag""], [class*=""DivLiveBanner""], [class*=""LiveBanner""] { display:none !important; }\n';
     }
     if (window.__ttModV3.clean) {
       css += '[data-e2e=""nav-explore""], [data-e2e=""nav-upload""], [class*=""DivFooter""], [class*=""DivDiscover""] { display:none !important; }\n';
     }
     style.textContent = css;
+    if (window.__ttModV3.adBlock || window.__ttModV3.liveMode === 'skip') scheduleSkipCheck(80);
+    window.__ttModV3FocusFeed();
   };
+
   window.__ttModV3Step = function(dir){ stepVideo(dir); };
 
   function isFeedPage(){
     const p = (location.pathname || '').toLowerCase();
     return p === '/' || p.startsWith('/foryou') || p.startsWith('/following') || p.startsWith('/explore');
+  }
+  function isTypingTarget(el){
+    if (!el) return false;
+    const tag = (el.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) return true;
+    return false;
+  }
+  function isInsideScrollableOverlay(el){
+    if (!el || !el.closest) return false;
+    return Boolean(el.closest('[data-e2e=""comment-list""], [class*=""DivCommentList""], [role=""dialog""]'));
+  }
+  function feedCards(){
+    const found = Array.from(document.querySelectorAll('[data-e2e=""recommend-list-item-container""], [data-e2e=""feed-item""], article'));
+    if (found.length > 0) return found;
+    return Array.from(document.querySelectorAll('video')).map(v => v.parentElement).filter(Boolean);
   }
   function activeVideo(){
     const vids = Array.from(document.querySelectorAll('video'));
@@ -696,20 +752,47 @@ namespace TikTokMod
   }
   function activeCard(){
     const v = activeVideo();
-    if (v) {
+    if (v && v.closest) {
       const c = v.closest('[data-e2e=""recommend-list-item-container""], [data-e2e=""feed-item""], article');
       if (c) return c;
     }
-    const cards = Array.from(document.querySelectorAll('[data-e2e=""recommend-list-item-container""], [data-e2e=""feed-item""], article'));
+    const cards = feedCards();
     let best = null, bestVis = 0;
     for (const c of cards) {
       const r = c.getBoundingClientRect();
       const vis = Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0));
-      if (vis > bestVis && vis > window.innerHeight * 0.35) { bestVis = vis; best = c; }
+      if (vis > bestVis && vis > window.innerHeight * 0.3) { bestVis = vis; best = c; }
     }
     return best;
   }
-  const LIVE_EXACT = /^(live|live now|эфир|прямой эфир|в эфире|смотреть эфир)$/i;
+
+  // Ensures ArrowDown / ArrowUp work immediately on first launch without requiring a manual click/scroll first!
+  window.__ttModV3FocusFeed = function(){
+    if (!isFeedPage()) return false;
+    if (isTypingTarget(document.activeElement)) return false;
+    const target = activeCard() || document.querySelector('#main-content-homepage_hot, main, [data-e2e=""feed-container""]');
+    if (!target) return false;
+    try {
+      if (typeof target.hasAttribute === 'function' && !target.hasAttribute('tabindex')) {
+        target.setAttribute('tabindex', '-1');
+      }
+      if (typeof target.focus === 'function') {
+        target.focus({ preventScroll: true });
+      }
+      return true;
+    } catch (e) { return false; }
+  };
+
+  function bootFocusLoop(){
+    if (focusTries >= 12) return;
+    focusTries++;
+    if (!window.__ttModV3FocusFeed()) {
+      setTimeout(bootFocusLoop, 450);
+    }
+  }
+  setTimeout(bootFocusLoop, 300);
+
+  const LIVE_EXACT = /^(live|live now|эфир|прямой эфир|в эфире|смотреть эфир|присоединиться к эфиру|join live|tap to watch live|нажмите, чтобы посмотреть live)$/i;
   const AD_EXACT = /^(реклама|спонсор|спонсорский контент|промо|sponsored|promoted|ad|paid partnership|оплаченное партнерство|оплаченное партнёрство)$/i;
 
   function checkFiber(node){
@@ -722,17 +805,18 @@ namespace TikTokMod
           const root = curNode[k];
           const stack = [root];
           let seen = 0;
-          while (stack.length && seen < 20) {
+          while (stack.length && seen < 24) {
             seen++;
             const cur = stack.pop();
             if (!cur || typeof cur !== 'object') continue;
             const props = cur.memoizedProps || cur.pendingProps || cur;
             const item = props.item || props.itemInfo || (props.data && props.data.item) || props.aweme || null;
             if (item && typeof item === 'object') {
-              if (item.isLive === true || item.liveRoom || item.liveRoomInfo || (item.author && item.author.roomId && String(item.author.roomId) !== '0' && props.isLive)) return 'live';
+              const roomId = item.roomId || item.room_id || (item.author && item.author.roomId);
+              if (item.isLive === true || item.liveRoom || item.liveRoomInfo || (roomId && String(roomId) !== '0' && props.isLive)) return 'live';
               if (item.isAd === true || item.adAuthorization === true || item.adInfo || item.isECVideo === 1 || (item.commerceInfo && item.commerceInfo.adType)) return 'ad';
             }
-            if (cur.return && seen < 10) stack.push(cur.return);
+            if (cur.return && seen < 12) stack.push(cur.return);
           }
         }
       } catch (e) {}
@@ -742,18 +826,16 @@ namespace TikTokMod
 
   function detectKind(card){
     if (!card) return '';
-    if (card.querySelector('[data-e2e=""live-card""], [data-e2e=""video-live-badge""], [data-e2e=""live-badge""], [data-e2e=""live-room""], [data-e2e=""live-tag""], [class*=""LiveBadge""], [class*=""liveBadge""], [class*=""DivLiveRoom""], a[href*=""/live""] [class*=""Badge""], a[href*=""/live""] [class*=""Tag""]')) {
-      return 'live';
-    }
-    if (card.querySelector('[data-e2e=""ad-badge""], [data-e2e=""sponsored-label""], [data-e2e=""promotion-card""], [data-e2e=""ad-label""], [data-e2e=""ad-button""], [class*=""AdTag""], [class*=""SponsoredTag""], [class*=""DivAdWrapper""], [class*=""DivSponsored""]')) {
-      return 'ad';
-    }
+    const liveHit = card.querySelector('[data-e2e=""live-card""], [data-e2e=""video-live-badge""], [data-e2e=""live-badge""], [data-e2e=""live-room""], [data-e2e=""live-tag""], [data-e2e=""live-player""], [class*=""LiveBadge""], [class*=""liveBadge""], [class*=""LiveTag""], [class*=""DivLiveRoom""], a[href*=""/live""] [class*=""Badge""], a[href*=""/live""] [class*=""Tag""]');
+    if (liveHit) return 'live';
+    const adHit = card.querySelector('[data-e2e=""ad-badge""], [data-e2e=""sponsored-label""], [data-e2e=""promotion-card""], [data-e2e=""ad-label""], [data-e2e=""ad-button""], [class*=""AdTag""], [class*=""SponsoredTag""], [class*=""DivAdWrapper""], [class*=""DivSponsored""]');
+    if (adHit) return 'ad';
     const badges = card.querySelectorAll('span, div, a, button, p');
-    for (let i = 0; i < badges.length && i < 160; i++) {
+    for (let i = 0; i < badges.length && i < 180; i++) {
       const el = badges[i];
       if (el.children.length > 0) continue;
       const t = (el.textContent || '').trim();
-      if (!t || t.length > 26) continue;
+      if (!t || t.length > 34) continue;
       if (LIVE_EXACT.test(t)) return 'live';
       if (AD_EXACT.test(t)) return 'ad';
     }
@@ -761,23 +843,28 @@ namespace TikTokMod
   }
 
   window.__ttModV3CheckSkip = function(){
-    if (!window.__ttModV3.hidePromo || !isFeedPage()) return '';
-    const ae = document.activeElement;
-    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return '';
+    if (!isFeedPage()) return '';
+    const wantLive = window.__ttModV3.liveMode === 'skip';
+    const wantAds = Boolean(window.__ttModV3.adBlock);
+    if (!wantLive && !wantAds) return '';
+    if (isTypingTarget(document.activeElement)) return '';
     const now = Date.now();
     if (now - lastSkipAt < 650) return '';
     const card = activeCard();
     if (!card || skippedCards.has(card)) return '';
     const kind = detectKind(card);
     if (!kind) return '';
+    if (kind === 'live' && !wantLive) return '';
+    if (kind === 'ad' && !wantAds) return '';
     skippedCards.add(card);
     lastSkipAt = now;
     try { card.querySelectorAll('video').forEach(v => { v.muted = true; v.pause(); }); } catch (e) {}
-    try { card.style.opacity = '0.08'; } catch (e) {}
-    window.__ttModV3Skipped = (window.__ttModV3Skipped || 0) + 1;
+    try { card.style.opacity = '0.06'; } catch (e) {}
+    if (kind === 'live') window.__ttModV3SkippedLive = (window.__ttModV3SkippedLive || 0) + 1;
+    else window.__ttModV3SkippedAds = (window.__ttModV3SkippedAds || 0) + 1;
     try {
       if (window.chrome && window.chrome.webview) {
-        window.chrome.webview.postMessage({ type: 'ttmod:skipped', kind: kind, count: window.__ttModV3Skipped });
+        window.chrome.webview.postMessage({ type: 'ttmod:skipped', kind: kind, count: kind === 'live' ? window.__ttModV3SkippedLive : window.__ttModV3SkippedAds });
       }
     } catch (e) {}
     stepVideo(1);
@@ -794,55 +881,84 @@ namespace TikTokMod
 
   try {
     const mo = new MutationObserver(function(){
-      if (window.__ttModV3.hidePromo) scheduleSkipCheck(140);
+      if (window.__ttModV3.adBlock || window.__ttModV3.liveMode === 'skip') scheduleSkipCheck(130);
     });
     if (document.documentElement) mo.observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}
   setInterval(function(){
-    if (window.__ttModV3.hidePromo) window.__ttModV3CheckSkip();
+    if (window.__ttModV3.adBlock || window.__ttModV3.liveMode === 'skip') window.__ttModV3CheckSkip();
   }, 300);
 
   function stepVideo(dir){
     const btn = document.querySelector(dir > 0 ? '[data-e2e=""arrow-right""], [data-e2e=""feed-next""]' : '[data-e2e=""arrow-left""], [data-e2e=""feed-prev""]');
-    if (btn) { btn.click(); return; }
-    window.scrollBy({ top: dir * window.innerHeight * 0.92, behavior: 'smooth' });
+    if (btn && typeof btn.click === 'function') {
+      btn.click();
+      return;
+    }
+    const cards = feedCards();
+    const cur = activeCard();
+    if (cards.length > 0 && cur) {
+      const idx = cards.indexOf(cur);
+      const nextIdx = idx + (dir > 0 ? 1 : -1);
+      if (idx >= 0 && nextIdx >= 0 && nextIdx < cards.length) {
+        const nextCard = cards[nextIdx];
+        if (nextCard && typeof nextCard.scrollIntoView === 'function') {
+          nextCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          try { nextCard.focus({ preventScroll: true }); } catch (e) {}
+          return;
+        }
+      }
+    }
+    if (typeof window.scrollBy === 'function') {
+      window.scrollBy({ top: dir * window.innerHeight * 0.92, behavior: 'smooth' });
+    }
   }
+
   document.addEventListener('ended', function(ev){
     if (!window.__ttModV3.autoScroll) return;
     if (ev.target && ev.target.tagName === 'VIDEO') {
-      const ae = document.activeElement;
-      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
+      if (isTypingTarget(document.activeElement)) return;
       stepVideo(1);
     }
   }, true);
-  document.addEventListener('keydown', function(ev){
-    const ae = document.activeElement;
-    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
+
+  // Capture-phase listener so ArrowDown / ArrowUp work immediately from the very first frame!
+  window.addEventListener('keydown', function(ev){
+    if (isTypingTarget(document.activeElement) || isInsideScrollableOverlay(ev.target)) return;
     if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
-    const k = ev.key.toLowerCase();
-    if (k === 'j') { ev.preventDefault(); stepVideo(1); }
-    else if (k === 'k') { ev.preventDefault(); stepVideo(-1); }
-    else if (k === ' ') {
+    const k = ev.key;
+    if ((k === 'ArrowDown' || k === 'ArrowUp') && isFeedPage()) {
+      const now = Date.now();
+      if (now - lastArrowAt < 180) { ev.preventDefault(); return; }
+      lastArrowAt = now;
+      ev.preventDefault();
+      stepVideo(k === 'ArrowDown' ? 1 : -1);
+      return;
+    }
+    const kl = (k || '').toLowerCase();
+    if (kl === 'j') { ev.preventDefault(); stepVideo(1); }
+    else if (kl === 'k') { ev.preventDefault(); stepVideo(-1); }
+    else if (kl === ' ') {
       const v = activeVideo();
       if (v) { ev.preventDefault(); if (v.paused) v.play().catch(()=>{}); else v.pause(); }
-    } else if (k === 'm') {
+    } else if (kl === 'm') {
       const v = activeVideo(); if (v) v.muted = !v.muted;
-    } else if (k === 'l') {
+    } else if (kl === 'l') {
       const v = activeVideo();
-      const art = v ? v.closest('[data-e2e=""recommend-list-item-container""], article, section') : null;
+      const art = v && v.closest ? v.closest('[data-e2e=""recommend-list-item-container""], article, section') : null;
       const likeBtn = art ? art.querySelector('[data-e2e=""like-icon""], [data-e2e=""browse-like-icon""]') : null;
       if (likeBtn) likeBtn.click();
     }
-  });
+  }, true);
 })();";
         }
 
         private void ApplyCosmeticsLive()
         {
             AppConfig cfg = _configStore.Get();
-            _gateway.SetBlockAds(cfg.hidePromoAndLive);
+            _gateway.SetBlockAds(cfg.adBlockEnabled);
             if (!_tiktokReady || _tiktokCore == null) return;
-            string payload = _json.Serialize(new { autoScroll = cfg.autoScroll, hidePromo = cfg.hidePromoAndLive, clean = cfg.cleanLayout });
+            string payload = _json.Serialize(new { autoScroll = cfg.autoScroll, adBlock = cfg.adBlockEnabled, liveMode = cfg.liveSkipMode, clean = cfg.cleanLayout });
             BeginUi(delegate
             {
                 try { _tiktokCore.ExecuteScriptAsync("if(window.__ttModV3Apply) window.__ttModV3Apply(" + payload + ");"); } catch { }
@@ -859,6 +975,7 @@ namespace TikTokMod
                 LayoutViews();
                 _autoReloadAttempts = 0;
                 ApplyCosmeticsLive();
+                FocusTikTokFeed();
                 ProbeLoadedRegionAsync();
             }
             else if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
@@ -1200,9 +1317,9 @@ namespace TikTokMod
             else e.Handled = true;
         }
 
-        private async void OpenPopup(string url)
+        private async void OpenPopup(string url, string title = "Вход — TikTok Mod", int width = 520, int height = 680)
         {
-            Form popup = new Form { Text = "Вход — TikTok Mod", Size = new Size(520, 680), StartPosition = FormStartPosition.CenterParent, BackColor = Color.FromArgb(14, 14, 20), Icon = Icon };
+            Form popup = new Form { Text = title, Size = new Size(width, height), StartPosition = FormStartPosition.CenterParent, BackColor = Color.FromArgb(14, 14, 20), Icon = Icon };
             WebView2 wv = new WebView2 { Dock = DockStyle.Fill };
             popup.Controls.Add(wv);
             popup.Show(this);
@@ -1285,6 +1402,7 @@ namespace TikTokMod
             _drawerOpen = open;
             if (open && !_drawerReady) { Task u = EnsureDrawerInitializedAsync(); }
             LayoutViews();
+            if (!open) FocusTikTokFeed();
             BroadcastState();
         }
 
@@ -1341,7 +1459,8 @@ namespace TikTokMod
             ProxySnapshotDto snap = _proxyManager.GetSnapshot();
             return new Dictionary<string, object>
             {
-                { "app", new { version = "1.0.0", mode = _paths.Mode, drawerOpen = _drawerOpen, muted = _tiktokReady && _tiktokCore != null && _tiktokCore.IsMuted, savingVideo = _savingVideo, skippedCount = _skippedCount, farvaterInstalled = File.Exists(GetFarvaterExePath()) } },
+                { "app", new { version = "1.1.0", mode = _paths.Mode, drawerOpen = _drawerOpen, muted = _tiktokReady && _tiktokCore != null && _tiktokCore.IsMuted, savingVideo = _savingVideo, skippedLiveCount = _skippedLiveCount, skippedAdsCount = _skippedAdsCount, farvaterInstalled = File.Exists(GetFarvaterExePath()) } },
+                { "adblock", _extManager.GetStatus() },
                 { "nav", new { canGoBack = _tiktokReady && _tiktokCore != null && _tiktokCore.CanGoBack, canGoForward = _tiktokReady && _tiktokCore != null && _tiktokCore.CanGoForward, loading = _tiktokLoading } },
                 { "proxy", snap },
                 { "vpn", BuildVpnStatusDto() },
@@ -1370,7 +1489,7 @@ namespace TikTokMod
                     st = snap.activeProxy != null ? (snap.activeProxy.country + " · " + snap.activeProxy.latencyMs + " мс") : (snap.mode == "direct" ? "Прямо" : "Поиск...");
                 }
                 _trayStatusItem.Text = st;
-                string tt = "TikTok Mod v1.0 — " + st;
+                string tt = "TikTok Mod v1.1 — " + st;
                 _trayIcon.Text = tt.Length > 63 ? tt.Substring(0, 63) : tt;
             }
         }
@@ -1554,6 +1673,15 @@ namespace TikTokMod
                     string p = Convert.ToString(payload);
                     if (p.StartsWith("/")) NavigateTikTok("https://www.tiktok.com" + p);
                     return true;
+                case "adblock:open-settings":
+                    string dashUrl = _extManager.GetDashboardUrl();
+                    if (!string.IsNullOrEmpty(dashUrl))
+                    {
+                        OpenPopup(dashUrl, "uBlock Origin Lite — Настройки", 760, 720);
+                        return true;
+                    }
+                    SendToast("uBlock Origin Lite ещё не загружен.", "warn");
+                    return false;
                 case "util:open-data-folder": Process.Start("explorer.exe", _paths.DataRoot); return true;
                 case "util:open-downloads-folder": Process.Start("explorer.exe", VideoDownloader.GetDownloadsDir()); return true;
                 case "util:clear-session-data":
@@ -1598,7 +1726,23 @@ namespace TikTokMod
                 if (patch.ContainsKey("minimizeToTray")) c.minimizeToTray = Convert.ToBoolean(patch["minimizeToTray"]);
                 if (patch.ContainsKey("startMuted")) c.startMuted = Convert.ToBoolean(patch["startMuted"]);
                 if (patch.ContainsKey("autoScroll")) c.autoScroll = Convert.ToBoolean(patch["autoScroll"]);
+                if (patch.ContainsKey("adBlockEnabled"))
+                {
+                    bool en = Convert.ToBoolean(patch["adBlockEnabled"]);
+                    c.adBlockEnabled = en;
+                    Task uab = Task.Run(async delegate
+                    {
+                        await _extManager.SetEnabledAsync(en).ConfigureAwait(false);
+                        BeginUi(BroadcastState);
+                    });
+                }
+                if (patch.ContainsKey("liveSkipMode"))
+                {
+                    string lm = Convert.ToString(patch["liveSkipMode"]);
+                    if (AppConfig.ValidLiveSkipModes.Contains(lm)) c.liveSkipMode = lm;
+                }
                 if (patch.ContainsKey("hidePromoAndLive")) c.hidePromoAndLive = Convert.ToBoolean(patch["hidePromoAndLive"]);
+                c.hidePromoAndLive = c.adBlockEnabled || c.liveSkipMode != "off";
                 if (patch.ContainsKey("cleanLayout")) c.cleanLayout = Convert.ToBoolean(patch["cleanLayout"]);
                 if (patch.ContainsKey("pauseOnMinimize")) c.pauseOnMinimize = Convert.ToBoolean(patch["pauseOnMinimize"]);
                 if (patch.ContainsKey("hardwareAcceleration")) c.hardwareAcceleration = Convert.ToBoolean(patch["hardwareAcceleration"]);

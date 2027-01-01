@@ -1,18 +1,18 @@
-# TikTok Mod для ПК — `v1.0.0`
+# TikTok Mod для ПК — `v1.1.0`
 
-**Первая публичная версия** нативного Windows-клиента TikTok (`x64`) со встроенной защитой от старой RU-ленты, **отключёнными по умолчанию LIVE-стримами и рекламой**, **запоминанием выбранного режима** (прокси или VPN), **18 открытыми GitHub-списками прокси**, **встроенным VPN на Xray-core** и **скачиванием видео в максимальном MP4 HD качестве**.
+Нативный Windows-клиент TikTok (`x64`) со **встроенным расширением-блокировщиком рекламы `uBlock Origin Lite` (MV3, GPL-3.0)**, **прокруткой стрелкой вниз `↓` сразу со старта**, **настраиваемым автопропуском LIVE-стримов** (`Скип` / `Скрыть` / `Показ`), **запоминанием режима** (прокси или VPN), **18 GitHub-списками прокси**, **встроенным VPN на Xray-core** и **скачиванием видео MP4 HD**.
 
-> **Важно:** это **первый публичный релиз (`v1.0.0`)**. Проект распространяется бесплатно с открытым исходным кодом под лицензией **GPL-3.0**.
+> Проект распространяется бесплатно с открытым исходным кодом под лицензией **GPL-3.0**.
 
 ---
 
-## Скачать последнюю версию (один клик)
+## Скачать последнюю версию (`v1.1.0`)
 
 | Вариант | Ссылка | Что внутри |
 | --- | --- | --- |
-| **Установщик (рекомендуется)** | **[Скачать TikTokMod-Setup-1.0.0-x64.exe](https://github.com/akurox6-coder/tiktok-mod-pc/releases/latest/download/TikTokMod-Setup-1.0.0-x64.exe)** | Анимированный установщик, без прав администратора, Xray-core + yt-dlp + ярлыки + деинсталлятор |
-| Портативная (ZIP) | [TikTokMod-Portable-1.0.0-x64.zip](https://github.com/akurox6-coder/tiktok-mod-pc/releases/latest/download/TikTokMod-Portable-1.0.0-x64.zip) | Распаковать и запустить (`portable.flag`), данные рядом в `data\` |
-| Портативная (EXE) | [TikTokMod-Portable-1.0.0-x64.exe](https://github.com/akurox6-coder/tiktok-mod-pc/releases/latest/download/TikTokMod-Portable-1.0.0-x64.exe) | Один файл без Xray/yt-dlp (поддерживает системный/свой прокси) |
+| **Установщик (рекомендуется)** | **[Скачать TikTokMod-Setup-1.1.0-x64.exe](https://github.com/akurox6-coder/tiktok-mod-pc/releases/latest/download/TikTokMod-Setup-1.1.0-x64.exe)** | Анимированный установщик, `uBlock Origin Lite` + `Xray-core` + `yt-dlp` + ярлыки + деинсталлятор |
+| Портативная (ZIP) | [TikTokMod-Portable-1.1.0-x64.zip](https://github.com/akurox6-coder/tiktok-mod-pc/releases/latest/download/TikTokMod-Portable-1.1.0-x64.zip) | Распаковать и запустить (`portable.flag`), данные рядом в `data\` |
+| Портативная (EXE) | [TikTokMod-Portable-1.1.0-x64.exe](https://github.com/akurox6-coder/tiktok-mod-pc/releases/latest/download/TikTokMod-Portable-1.1.0-x64.exe) | Один лёгкий файл без встроенных Xray/yt-dlp/uBlock |
 | Контрольные суммы | [SHA256SUMS.txt](https://github.com/akurox6-coder/tiktok-mod-pc/releases/latest/download/SHA256SUMS.txt) | SHA-256 всех файлов релиза |
 
 > Все релизы и архивы: [github.com/akurox6-coder/tiktok-mod-pc/releases](https://github.com/akurox6-coder/tiktok-mod-pc/releases)
@@ -21,63 +21,53 @@
 
 ## Как установить за 10 секунд
 
-1. Нажмите **[Скачать TikTokMod-Setup-1.0.0-x64.exe](https://github.com/akurox6-coder/tiktok-mod-pc/releases/latest/download/TikTokMod-Setup-1.0.0-x64.exe)**.
+1. Нажмите **[Скачать TikTokMod-Setup-1.1.0-x64.exe](https://github.com/akurox6-coder/tiktok-mod-pc/releases/latest/download/TikTokMod-Setup-1.1.0-x64.exe)**.
 2. Запустите скачанный файл (права администратора **не нужны** — ставится в `%LocalAppData%\Programs\TikTokMod`).
-3. Если появится окно **Windows SmartScreen** («Система Windows защитила ваш компьютер») — это нормально для нового open-source EXE без платного сертификата: нажмите **«Подробнее» → «Выполнить в любом случае»**. При желании проверьте SHA-256 по `SHA256SUMS.txt` или соберите проект из исходников.
+3. Если появится окно **Windows SmartScreen** («Система Windows защитила ваш компьютер») — нажмите **«Подробнее» → «Выполнить в любом случае»**. При желании проверьте SHA-256 по `SHA256SUMS.txt` или соберите проект из исходников.
 4. Нажмите **«Установить»** → **«Запустить TikTok Mod»**.
 
 **Требования:** Windows 10/11 x64, Microsoft Edge WebView2 Runtime (обычно уже предустановлен в Windows 11).
 
 ---
 
-## Что умеет `v1.0.0`
+## Что нового в `v1.1.0`
 
-- **LIVE-стримы и реклама отключены по умолчанию:**
-  - блокировка рекламных и трекинг-доменов (`LocalGateway`),
-  - скрытие LIVE-карточек, промо-баннеров и спонсорских меток через CSS,
-  - мгновенный автопропуск (с mute/pause, проверкой React-данных и счётчиком `Пропущено: N`).
-  - Всё можно в любой момент вернуть обратно в разделе **«Мод» → «Убирать и скипать LIVE и рекламу»**.
-- **Запоминание режима подключения:** последний выбор (`Top-5` прокси, `VPN`, `Умный`, `Свой` или `Прямо`) сохраняется между запусками. На чистой установке по умолчанию стартует **Top-5 прокси** (первый запрос к TikTok не утекает с RU IP).
-- **Ускоренная система прокси (18 источников GitHub/jsDelivr):**
-  - 3-этапный конвейер: быстрый **TCP pre-filter** (отсеивает мёртвые IP за ~1.3 с) → TLS Cloudflare trace → живая проверка TikTok,
-  - жёсткий приоритет СНГ/Прибалтики и Европы над далёкими медленными узлами,
-  - кэш проверенных прокси больше **не стирается** при отмене поиска или переключении на VPN,
-  - фоновый автофейловер без срыва ленты на фоновой телеметрии.
-- **Встроенный VPN (на базе open-source `farvater-app/farvater` + `XTLS/Xray-core`):** 7 подписок (`VLESS` / `VMess` / `Trojan` / `Shadowsocks`), импорт своих ссылок и автоподхват локального Farvater PC (`127.0.0.1:10909`).
-- **Скачивание видео MP4 HD (`Ctrl+Shift+D`):** встроенный `yt-dlp` без ограничения веса, выбор лучшего видео без водяного знака, защита от сохранения субтитров (`WEBVTT`) и проверка сигнатуры файла.
-- **Спокойный UI:** 4 палитры (`Аврора`, `Океан`, `Полночь`, `Роза`), 42 MIT-иконки Lucide, пауза анимации фона, автопрокрутка, режим «Кинотеатр», трей и горячие клавиши (`Пробел`, `J/K`, `M/L`, `Ctrl+Shift+M/P/D`, `F5`, `F11`).
+- **Настоящее расширение-блокировщик рекламы `uBlock Origin Lite` (`2027.101.1756`, MV3, GPL-3.0):** загружается прямо в профиль Microsoft Edge WebView2 (`AreBrowserExtensionsEnabled` + `AddBrowserExtensionAsync`), включает `uBlock filters`, `EasyList`, `EasyPrivacy`, `Badware` и работает в связке с сетевым фильтром `LocalGateway`. В разделе **«Мод» → «Блокировщик рекламы»** есть тумблер **Вкл / Выкл** и кнопка **«Настройки uBlock»** (открывает панель самого расширения).
+- **Прокрутка стрелкой вниз `↓` и вверх `↑` работает сразу со старта:** после открытия ленты фокус автоматически передаётся плееру TikTok, а перехватчик в capture-фазе сразу листает к следующему/предыдущему ролику без предварительного клика или скролла мышью (не мешает вводу текста и комментариям).
+- **Гибкая настройка LIVE-стримов (раздел «Мод» → «LIVE-стримы в ленте»):** 3 режима на выбор — **`Скип`** (по умолчанию: скрывает и мгновенно пропускает стримы с выключенным звуком + счётчик пропущенных), **`Скрыть`** (только прячет кнопки и карточки LIVE без автопрокрутки) и **`Показ`** (как в обычном TikTok).
+- Всё из `v1.0.0`: запоминание последнего режима (`Top-5` прокси, `VPN`, `Умный`, `Свой`, `Прямо`), 18 источников прокси с 3-этапным конвейером и нестираемым кэшем, встроенный `Xray-core` VPN (`farvater-app/farvater`), скачивание MP4 HD (`yt-dlp`), 4 темы и 42 Lucide-иконки.
 
 ---
 
 ## Важно про безопасность
 
-> Бесплатные публичные прокси и VPN-узлы с GitHub предназначены **для просмотра ленты**. **Не вводите через них пароли, коды 2FA и платёжные данные.** Для входа в аккаунт используйте режим **«Свой»** (личный прокси с авторизацией), собственный проверенный ключ `vless://` / `vmess://` / `trojan://` / `ss://` или личный VPN (**«Прямо»**).
+> Бесплатные публичные прокси и VPN-узлы с GitHub предназначены **для просмотра ленты**. **Не вводите через них пароли, коды 2FA и платёжные данные.** Для входа в аккаунт используйте режим **«Свой»**, личный ключ `vless://` / `vmess://` / `trojan://` / `ss://` или свой VPN (**«Прямо»**).
 
 - Все локальные шлюзы (`LocalGateway` и `Xray`) слушают **строго `127.0.0.1`**.
-- В репозитории нет ключей, куки, логов, кэшей и закрытых APK.
 
 ---
 
 ## Сборка из исходников (Windows)
 
-`dotnet SDK` и `Go SDK` **не требуются** — проект компилируется штатным `csc.exe` (.NET Framework 4.x, синтаксис C# 5).
+`dotnet SDK` и `Go SDK` **не требуются** — сборка идёт штатным `csc.exe` (.NET Framework 4.x, C# 5).
 
 1. Поместите в `vendor/`:
-   - `vendor/webview2/` — NuGet-пакет `Microsoft.Web.WebView2` (`lib/net462/*.dll` и `runtimes/win-x64/native/WebView2Loader.dll`),
+   - `vendor/webview2/` — NuGet-пакет `Microsoft.Web.WebView2` (`1.0.2903.40`),
+   - `vendor/ubol/uBOLite.edge.zip` — официальный архив `uBlockOrigin/uBOL-home` (`2027.101.1756`, SHA-256 `8fa49486b39be0b5e394b681ab443577565974d8ea29c789e50cfd90c5305f53`),
    - `vendor/xray/` — `Xray-windows-64.zip` из `XTLS/Xray-core`,
    - `vendor/yt-dlp/yt-dlp.exe` — из `yt-dlp/yt-dlp`.
 2. Запустите:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
    ```
-3. Готовые файлы появятся в `dist/`. Также доступна автоматическая сборка через GitHub Actions (`.github/workflows/build.yml`).
 
 ---
 
 ## Благодарности и лицензия
 
 - Лицензия: **[GNU GPL-3.0](LICENSE)**
-- VPN-модуль и подписки портированы с открытого проекта [`farvater-app/farvater`](https://github.com/farvater-app/farvater) (GPL-3.0)
+- Блокировщик рекламы: [`uBlockOrigin/uBOL-home`](https://github.com/uBlockOrigin/uBOL-home) (GPL-3.0)
+- VPN-модуль и подписки: [`farvater-app/farvater`](https://github.com/farvater-app/farvater) (GPL-3.0)
 - Сетевое ядро: [`XTLS/Xray-core`](https://github.com/XTLS/Xray-core) (MPL-2.0)
 - Скачивание видео: [`yt-dlp/yt-dlp`](https://github.com/yt-dlp/yt-dlp) (Unlicense)
 - Иконки UI: [`lucide-icons/lucide`](https://github.com/lucide-icons/lucide) (ISC/MIT)
@@ -86,10 +76,4 @@
 
 ### English summary
 
-**TikTok Mod `v1.0.0`** is the first public open-source Windows (`x64`) desktop client for TikTok Web built on `.NET Framework 4.8` (`csc.exe`) + `Edge WebView2`:
-
-- LIVE streams & ads are **blocked/hidden/auto-skipped by default** (toggleable back on in the **Mod** tab).
-- Remembers your last connection mode (**Top-5 proxy**, **VPN / Xray**, **Smart**, **Custom**, or **Direct**).
-- 18 open-source GitHub/jsDelivr proxy lists with a 3-stage pipeline (**TCP pre-filter → TLS trace → TikTok probe**), non-destructive cache, and automatic failover.
-- Built-in `Xray-core` VPN (`farvater-app/farvater` open-source subscriptions) and watermark-free `yt-dlp` MP4 HD downloader.
-- Licensed under **GPL-3.0**. Do not enter passwords, 2FA, or payments through free public GitHub proxies or VPN nodes.
+**TikTok Mod `v1.1.0`** adds the real open-source **uBlock Origin Lite (MV3, GPL-3.0)** browser extension inside Edge WebView2 (with toggle & extension dashboard button), **instant `ArrowDown`/`ArrowUp` feed scrolling right on launch** (no manual click/scroll needed first), and a **3-mode LIVE stream filter** (`Skip` / `Hide` / `Show`) in the **Mod** tab.

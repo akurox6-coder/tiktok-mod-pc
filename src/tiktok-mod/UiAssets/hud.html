@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TikTok Mod v1.0</title>
+  <title>TikTok Mod v1.1</title>
   <link rel="stylesheet" href="hud.css">
 </head>
 <body class="mode-boot" data-theme="aurora">
@@ -44,7 +44,7 @@
       <div class="brand">
         <img src="app-icon.png" alt="" width="22" height="22" class="brand-img">
         <span class="brand-name">TikTok <span class="grad">Mod</span></span>
-        <span class="brand-ver">v1.0</span>
+        <span class="brand-ver">v1.1</span>
       </div>
       <span class="tb-div" aria-hidden="true"></span>
       <div class="nav-group no-drag">
@@ -203,17 +203,38 @@
 
         <div class="card">
           <div class="card-head">
+            <span class="kicker">Блокировщик рекламы</span>
+            <span id="ubol-pill" class="meta-pill">uBlock</span>
+          </div>
+          <label class="toggle-row">
+            <span class="toggle-meta">
+              <span>uBlock Origin Lite (расширение)</span>
+              <small id="ubol-note" class="skip-note">Блокировка рекламы в WebView2</small>
+            </span>
+            <input type="checkbox" role="switch" class="sw" id="tg-adblock">
+          </label>
+          <button type="button" id="btn-ubol-settings" class="btn btn-soft btn-sm"><span data-icon="sliders-horizontal"></span> Настройки uBlock</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="kicker">LIVE-стримы в ленте</span>
+            <span id="live-skip-pill" class="meta-pill">0 пропущено</span>
+          </div>
+          <div class="seg seg-3" role="group" aria-label="Режим обработки LIVE-стримов">
+            <button type="button" class="live-seg-btn" data-live="skip">Скип</button>
+            <button type="button" class="live-seg-btn" data-live="hide">Скрыть</button>
+            <button type="button" class="live-seg-btn" data-live="off">Показ</button>
+          </div>
+          <small id="live-mode-note" class="skip-note">Стримы скрываются и автоматически пропускаются с выключенным звуком.</small>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
             <span class="kicker">Комфорт и фильтры</span>
             <span data-icon="sparkles" class="card-ico"></span>
           </div>
           <label class="toggle-row"><span>Автопрокрутка по окончании</span><input type="checkbox" role="switch" class="sw" id="tg-autoscroll"></label>
-          <label class="toggle-row">
-            <span class="toggle-meta">
-              <span>Убирать и скипать LIVE и рекламу</span>
-              <small id="skip-count-pill" class="skip-note">По умолчанию выкл · пропущено: 0</small>
-            </span>
-            <input type="checkbox" role="switch" class="sw" id="tg-hidepromo">
-          </label>
           <label class="toggle-row"><span>Режим «Кинотеатр»</span><input type="checkbox" role="switch" class="sw" id="tg-clean"></label>
           <label class="toggle-row"><span>Пауза и mute при сворачивании</span><input type="checkbox" role="switch" class="sw" id="tg-pausemin"></label>
         </div>
@@ -259,11 +280,11 @@
             <span data-icon="keyboard" class="card-ico"></span>
           </div>
           <div class="hk-grid">
+            <div><kbd>↑ / ↓</kbd><span>Сразу со старта</span></div>
             <div><kbd>Пробел</kbd><span>Пауза</span></div>
             <div><kbd>J / K</kbd><span>Листать</span></div>
             <div><kbd>M / L</kbd><span>Звук / лайк</span></div>
             <div><kbd>Ctrl+Shift+D</kbd><span>MP4 HD</span></div>
-            <div><kbd>Ctrl+Shift+P</kbd><span>Сменить узел</span></div>
             <div><kbd>Ctrl+Shift+M</kbd><span>Эта панель</span></div>
           </div>
         </div>
