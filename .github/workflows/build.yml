@@ -41,7 +41,8 @@ jobs:
       - name: Smoke self-test
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath ".\dist\TikTokMod-Portable-1.0.0-x64.exe" -ArgumentList "--self-test","--out","selftest.json" -Wait -PassThru
+          Expand-Archive -Path ".\dist\TikTokMod-Portable-1.0.0-x64.zip" -DestinationPath "smoke-test" -Force
+          $p = Start-Process -FilePath ".\smoke-test\TikTokMod.exe" -ArgumentList "--self-test","--out","selftest.json" -Wait -PassThru
           Get-Content selftest.json
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }
 
