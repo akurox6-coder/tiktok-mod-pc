@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Установка</title>
+  <link rel="stylesheet" href="setup.css">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true">
+    <span class="orb o1"></span>
+    <span class="orb o2"></span>
+    <span class="orb o3"></span>
+    <span class="orb o4"></span>
+    <span class="grid-bg"></span>
+    <span class="vignette"></span>
+  </div>
+
+  <header class="head" id="drag-bar">
+    <div class="brand-row">
+      <img src="app-icon.png" alt="" width="24" height="24" class="logo">
+      <span id="top-title" class="top-title">Мастер установки</span>
+      <span class="top-pill">Windows x64</span>
+    </div>
+    <div class="win-actions">
+      <button type="button" id="btn-pause" class="wbtn" title="Пауза анимации фона" aria-label="Пауза анимации">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      </button>
+      <button type="button" id="btn-min" class="wbtn" title="Свернуть" aria-label="Свернуть">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button type="button" id="btn-close" class="wbtn wclose" title="Закрыть" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="left-pane">
+      <div class="ring-wrap">
+        <progress id="ring" value="0" max="100" aria-label="Ход установки" aria-valuetext="0%" class="ring"></progress>
+        <div class="ring-halo" aria-hidden="true"></div>
+        <div class="ring-inner" aria-hidden="true">
+          <img src="app-icon.png" alt="" width="60" height="60" class="hero-icon">
+          <span id="ring-pct" class="pct">0%</span>
+        </div>
+      </div>
+
+      <div class="timeline" id="timeline">
+        <div class="step" data-s="1">
+          <span class="sd"><span class="sd-num">1</span><svg class="sd-ok" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
+          <span>Подготовка</span>
+        </div>
+        <div class="step" data-s="2">
+          <span class="sd"><span class="sd-num">2</span><svg class="sd-ok" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
+          <span>Распаковка ядра</span>
+        </div>
+        <div class="step" data-s="3">
+          <span class="sd"><span class="sd-num">3</span><svg class="sd-ok" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
+          <span>Ярлыки и реестр</span>
+        </div>
+        <div class="step" data-s="4">
+          <span class="sd"><span class="sd-num">4</span><svg class="sd-ok" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
+          <span>Готово</span>
+        </div>
+      </div>
+
+      <div class="safe-note">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>Без прав администратора · чистый open-source</span>
+      </div>
+    </section>
+
+    <section class="right-pane">
+      <div class="intro-block">
+        <div class="badge-row">
+          <span id="ver-chip" class="chip">v1.0.0</span>
+          <span id="rel-chip" class="chip chip-soft">Всё внутри · 1–2 сек</span>
+        </div>
+        <h1 id="app-title">Установка</h1>
+        <p id="app-sub" class="sub">Всё нужное уже внутри. Права администратора не требуются.</p>
+      </div>
+
+      <div id="features-grid" class="features-grid hidden" aria-label="Возможности"></div>
+
+      <div id="opts-box" class="opts">
+        <label class="lbl" for="inp-dir">Папка установки</label>
+        <div class="path-row">
+          <input id="inp-dir" type="text" class="inp">
+          <button type="button" id="btn-browse" class="btn-soft">Обзор...</button>
+        </div>
+        <div class="checks-row">
+          <label class="chk"><input type="checkbox" id="cb-desk" checked><span>Ярлык на рабочем столе</span></label>
+          <label class="chk"><input type="checkbox" id="cb-sm" checked><span>Меню «Пуск»</span></label>
+          <label class="chk"><input type="checkbox" id="cb-launch" checked><span>Запустить после</span></label>
+        </div>
+      </div>
+
+      <div id="done-card" class="done-card hidden" role="status">
+        <div class="done-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="done-copy">
+          <strong>Приложение готово к запуску</strong>
+          <span id="done-path"></span>
+        </div>
+      </div>
+
+      <div class="bottom-block">
+        <div class="status-area">
+          <div class="status-row">
+            <span id="status-msg" class="status-msg" role="status" aria-live="polite">Нажмите «Установить» — установка займёт ~1–2 сек.</span>
+            <span id="status-pct" class="status-pct">0%</span>
+          </div>
+          <progress id="bar-prog" class="bar-prog" value="0" max="100" aria-label="Прогресс установки"></progress>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="btn-cancel" class="btn-soft">Отмена</button>
+          <button type="button" id="btn-go" class="btn-cta"><span class="sheen" aria-hidden="true"></span><span id="go-txt">Установить</span></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="setup.js"></script>
+</body>
+</html>

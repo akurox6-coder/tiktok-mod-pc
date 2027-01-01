@@ -1,0 +1,51 @@
+name: Build Windows Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check JS syntax
+        run: |
+          node --check src/tiktok-mod/UiAssets/hud.js
+          node --check src/setup/setup.js
+
+      - name: Fetch WebView2 SDK, Xray-core & yt-dlp
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path vendor/webview2, vendor/xray, vendor/yt-dlp | Out-Null
+          Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40" -OutFile vendor/wv2.zip
+          Expand-Archive vendor/wv2.zip -DestinationPath vendor/webview2 -Force
+          Remove-Item vendor/wv2.zip -Force
+
+          Invoke-WebRequest -Uri "https://github.com/XTLS/Xray-core/releases/latest/download/Xray-windows-64.zip" -OutFile vendor/xray.zip
+          Expand-Archive vendor/xray.zip -DestinationPath vendor/xray -Force
+          Remove-Item vendor/xray.zip -Force
+
+          Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" -OutFile vendor/yt-dlp/yt-dlp.exe
+
+      - name: Build Setup & Portable
+        shell: pwsh
+        run: .\build.ps1
+
+      - name: Smoke self-test
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath ".\dist\TikTokMod-Portable-1.0.0-x64.exe" -ArgumentList "--self-test","--out","selftest.json" -Wait -PassThru
+          Get-Content selftest.json
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TikTokMod-Windows-x64
+          path: dist/*

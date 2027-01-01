@@ -1,0 +1,39 @@
+# Build artifacts & staged outputs
+out/
+dist/
+release/
+vendor/
+*.exe
+*.zip
+*.dll
+*.dat
+*.pdb
+*.tmp
+*.log
+
+# User data, credentials & secrets (NEVER commit)
+config.json
+proxy-cache.json
+*.keystore
+*.jks
+*.pfx
+*.pem
+*.key
+.env
+session/
+hud-session/
+logs/
+vpn/
+
+# Closed/proprietary binaries & Android builds
+*.apk
+*.xapk
+*.apks
+*.so
+
+# OS & editor junk
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TikTok Mod v1.0</title>
+  <link rel="stylesheet" href="hud.css">
+</head>
+<body class="mode-boot" data-theme="aurora">
+  <!-- WAIT SPLASH (shown until non-RU/US proxy or VPN is ready — zero RU IP leak!) -->
+  <section id="wait-screen" class="wait-screen" aria-live="polite">
+    <div class="aurora" aria-hidden="true">
+      <span class="orb o1"></span>
+      <span class="orb o2"></span>
+      <span class="orb o3"></span>
+      <span class="grid-fx"></span>
+    </div>
+    <div class="wait-card">
+      <div class="ring-wrap">
+        <progress id="wait-ring" value="25" max="100" aria-label="Подключение защищённого канала" class="progress-ring"></progress>
+        <div class="ring-inner" aria-hidden="true">
+          <img src="app-icon.png" alt="" width="56" height="56" class="wait-logo">
+        </div>
+      </div>
+      <div class="wait-head">
+        <h1 id="wait-title">Подключаю Top-5 прокси...</h1>
+        <p id="wait-sub" class="wait-sub">Защищаем первый запрос TikTok, чтобы лента была свежей и без старого RU IP.</p>
+      </div>
+      <div class="wait-pills">
+        <span id="wait-mode-pill" class="chip">Top-5 прокси</span>
+        <span id="wait-step-pill" class="chip muted-chip">Проверка кэша...</span>
+      </div>
+      <div class="wait-actions">
+        <button type="button" id="btn-wait-vpn" class="btn btn-cta btn-sm"><span data-icon="shield-check"></span> Включить VPN</button>
+        <button type="button" id="btn-wait-drawer" class="btn btn-soft btn-sm"><span data-icon="sliders-horizontal"></span> Настройки</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOPBAR (44px, calm compact single row) -->
+  <header id="topbar" class="topbar">
+    <div class="tb-left">
+      <div class="brand">
+        <img src="app-icon.png" alt="" width="22" height="22" class="brand-img">
+        <span class="brand-name">TikTok <span class="grad">Mod</span></span>
+        <span class="brand-ver">v1.0</span>
+      </div>
+      <span class="tb-div" aria-hidden="true"></span>
+      <div class="nav-group no-drag">
+        <button type="button" id="btn-back" class="icon-btn" title="Назад" aria-label="Назад"><span data-icon="arrow-left"></span></button>
+        <button type="button" id="btn-forward" class="icon-btn" title="Вперёд" aria-label="Вперёд"><span data-icon="arrow-right"></span></button>
+        <button type="button" id="btn-reload" class="icon-btn" title="Обновить (F5)" aria-label="Обновить"><span data-icon="refresh-cw"></span></button>
+        <button type="button" id="btn-home" class="icon-btn" title="Лента рекомендаций" aria-label="Лента"><span data-icon="home"></span></button>
+      </div>
+    </div>
+
+    <div class="tb-center">
+      <div id="topbar-toast" class="toast hidden" role="status"></div>
+    </div>
+
+    <div class="tb-right no-drag">
+      <button type="button" id="btn-save-video" class="pill-action" title="Скачать видео в максимальном качестве без водяного знака (Ctrl+Shift+D)">
+        <span data-icon="download"></span><span id="save-video-txt">MP4 HD</span>
+      </button>
+
+      <button type="button" id="proxy-pill" class="proxy-pill status-warn" title="Настройки сети: прокси и VPN (Ctrl+Shift+M)">
+        <span class="status-dot"></span>
+        <span id="pill-text">Подключение...</span>
+      </button>
+
+      <button type="button" id="btn-next-proxy" class="icon-btn" title="Следующий прокси / узел (Ctrl+Shift+P)" aria-label="Следующий узел"><span data-icon="chevrons-right"></span></button>
+      <button type="button" id="btn-mute" class="icon-btn" title="Звук (M)" aria-label="Звук"><span id="mute-ico" data-icon="volume-2"></span></button>
+      <button type="button" id="btn-pin" class="icon-btn" title="Поверх всех окон" aria-label="Поверх окон"><span data-icon="pin"></span></button>
+      <button type="button" id="btn-drawer" class="icon-btn" title="Панель настроек (Ctrl+Shift+M)" aria-label="Настройки"><span data-icon="sliders-horizontal"></span></button>
+
+      <div class="win-controls">
+        <button type="button" id="btn-win-min" class="win-btn" title="Свернуть" aria-label="Свернуть"><span data-icon="minus"></span></button>
+        <button type="button" id="btn-win-max" class="win-btn" title="Развернуть" aria-label="Развернуть"><span data-icon="maximize-2"></span></button>
+        <button type="button" id="btn-win-close" class="win-btn win-close" title="Закрыть" aria-label="Закрыть"><span data-icon="x"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SLIDE-OVER DRAWER (412px, PC-only: 3 clean anchored tabs) -->
+  <aside id="drawer" class="drawer">
+    <div class="aurora aurora-drawer" aria-hidden="true">
+      <span class="orb od1"></span>
+      <span class="orb od2"></span>
+    </div>
+
+    <div class="drawer-head">
+      <div class="tabs" role="tablist" aria-label="Разделы панели мода">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="net"><span data-icon="shield-check"></span><span>Сеть</span></button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="mod"><span data-icon="sparkles"></span><span>Мод</span></button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="logs"><span data-icon="terminal"></span><span>Логи</span></button>
+      </div>
+      <div class="head-actions">
+        <button type="button" id="btn-pause-bg" class="icon-btn" title="Пауза / старт анимации фона" aria-label="Пауза анимации фона"><span data-icon="pause"></span></button>
+        <button type="button" id="btn-drawer-close" class="icon-btn" title="Закрыть (Esc)" aria-label="Закрыть"><span data-icon="x"></span></button>
+      </div>
+    </div>
+
+    <div class="drawer-body">
+      <!-- TAB: NET -->
+      <div id="tab-net" class="tab-panel active" role="tabpanel">
+        <div class="seg-wrap">
+          <div class="seg" role="group" aria-label="Режим подключения">
+            <button type="button" class="seg-btn" data-mode="proxy">Top-5</button>
+            <button type="button" class="seg-btn" data-mode="vpn">VPN</button>
+            <button type="button" class="seg-btn" data-mode="auto">Умный</button>
+            <button type="button" class="seg-btn" data-mode="custom">Свой</button>
+            <button type="button" class="seg-btn" data-mode="direct">Прямо</button>
+          </div>
+          <div class="seg-hint"><span data-icon="info"></span> Запоминается последний выбор (прокси, VPN или прямо).</div>
+        </div>
+
+        <div class="card hero-card">
+          <div class="hero-row">
+            <div id="active-avatar" class="iso-avatar">??</div>
+            <div class="min0">
+              <span class="kicker" id="active-kicker">Активное подключение</span>
+              <div id="active-title" class="hero-title">Поиск...</div>
+              <div id="active-sub" class="hero-sub">18 источников GitHub</div>
+            </div>
+            <div id="active-lat" class="lat-badge">—</div>
+          </div>
+          <div class="btn-2">
+            <button type="button" id="dr-next" class="btn btn-cta btn-sm"><span data-icon="chevrons-right"></span> Следующий</button>
+            <button type="button" id="dr-refresh" class="btn btn-soft btn-sm"><span data-icon="refresh-cw"></span> Обновить</button>
+          </div>
+        </div>
+
+        <!-- VPN (Farvater / Xray-core) -->
+        <div id="vpn-box" class="card hidden">
+          <div class="card-head">
+            <span class="kicker">VPN-узлы (Фарватер · Xray)</span>
+            <span id="vpn-meta" class="meta-pill">0 узлов</span>
+          </div>
+          <div id="vpn-list" class="proxy-list"></div>
+          <div class="in-row">
+            <input id="vpn-link-input" type="text" placeholder="vless:// / vmess:// / trojan:// / ss://">
+            <button type="button" id="btn-vpn-add" class="btn btn-soft btn-sm">ОК</button>
+          </div>
+          <button type="button" id="btn-open-farvater" class="btn btn-soft btn-sm"><span data-icon="external-link"></span> Открыть Farvater PC</button>
+        </div>
+
+        <div id="custom-box" class="card hidden">
+          <span class="kicker">Свой прокси (рекомендуется для входа)</span>
+          <div class="in-row">
+            <input id="custom-proxy-input" type="text" placeholder="socks5://user:pass@ip:1080">
+            <button type="button" id="btn-save-custom" class="btn btn-cta btn-sm">ОК</button>
+          </div>
+        </div>
+
+        <div id="top5-box" class="card">
+          <div class="card-head">
+            <span class="kicker">Топ-5 прокси (кроме RU / US)</span>
+            <span id="pool-meta" class="meta-pill">0 резерв</span>
+          </div>
+          <div id="top5-list" class="proxy-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="kicker">Русская лента (фильтр стран)</span>
+            <span data-icon="globe" class="card-ico"></span>
+          </div>
+          <select id="sel-preset" aria-label="Пресет стран">
+            <option value="ru-global">RU-лента (СНГ + Европа, без US)</option>
+            <option value="cis-baltic">Только СНГ и Прибалтика (KZ, BY, MD, LV)</option>
+            <option value="eu-fast">Европа (быстро)</option>
+            <option value="any">Любая страна (кроме исключённых)</option>
+          </select>
+          <label class="toggle-row"><span>Блокировать US-ленту</span><input type="checkbox" role="switch" class="sw" id="tg-nous"></label>
+          <label class="toggle-row"><span>Русский язык (ru, ru-KZ)</span><input type="checkbox" role="switch" class="sw" id="tg-ru"></label>
+          <label class="toggle-row"><span>Автопереключение при сбое</span><input type="checkbox" role="switch" class="sw" id="tg-failover"></label>
+          <label class="toggle-row"><span>Держать одну страну (sticky)</span><input type="checkbox" role="switch" class="sw" id="tg-sticky"></label>
+          <div class="in-row">
+            <input id="inp-excluded" type="text" placeholder="RU, US, IN, UZ, KG" aria-label="Исключённые страны">
+            <button type="button" id="btn-apply-excluded" class="btn btn-soft btn-sm">ОК</button>
+          </div>
+        </div>
+
+        <div class="warn-box">
+          <span data-icon="shield-alert"></span>
+          <span>Бесплатные VPN-узлы и прокси с GitHub — для просмотра ленты. Для входа в аккаунт и платежей используйте свой узел или личный VPN.</span>
+        </div>
+      </div>
+
+      <!-- TAB: MOD -->
+      <div id="tab-mod" class="tab-panel" role="tabpanel" hidden>
+        <div class="card">
+          <div class="card-head">
+            <span class="kicker">Управление лентой</span>
+            <span data-icon="video" class="card-ico"></span>
+          </div>
+          <div class="btn-2">
+            <button type="button" id="btn-vid-prev" class="btn btn-soft btn-sm"><span data-icon="skip-back"></span> Предыдущее</button>
+            <button type="button" id="btn-vid-next" class="btn btn-soft btn-sm"><span data-icon="skip-forward"></span> Следующее</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="kicker">Комфорт и фильтры</span>
+            <span data-icon="sparkles" class="card-ico"></span>
+          </div>
+          <label class="toggle-row"><span>Автопрокрутка по окончании</span><input type="checkbox" role="switch" class="sw" id="tg-autoscroll"></label>
+          <label class="toggle-row">
+            <span class="toggle-meta">
+              <span>Убирать и скипать LIVE и рекламу</span>
+              <small id="skip-count-pill" class="skip-note">По умолчанию выкл · пропущено: 0</small>
+            </span>
+            <input type="checkbox" role="switch" class="sw" id="tg-hidepromo">
+          </label>
+          <label class="toggle-row"><span>Режим «Кинотеатр»</span><input type="checkbox" role="switch" class="sw" id="tg-clean"></label>
+          <label class="toggle-row"><span>Пауза и mute при сворачивании</span><input type="checkbox" role="switch" class="sw" id="tg-pausemin"></label>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="kicker">Палитра и окно</span>
+            <span data-icon="palette" class="card-ico"></span>
+          </div>
+          <div class="theme-row">
+            <span>Тема интерфейса</span>
+            <div class="swatches" role="group" aria-label="Выбор темы">
+              <button type="button" class="swatch" data-theme="aurora" title="Аврора (циан/роза)" style="--sw:linear-gradient(135deg,#25f4ee,#fe2c55)"></button>
+              <button type="button" class="swatch" data-theme="ocean" title="Океан (спокойный синий)" style="--sw:linear-gradient(135deg,#60a5fa,#2dd4bf)"></button>
+              <button type="button" class="swatch" data-theme="midnight" title="Полночь (фиолетовый)" style="--sw:linear-gradient(135deg,#a78bfa,#38bdf8)"></button>
+              <button type="button" class="swatch" data-theme="rose" title="Роза (мягкий ягодный)" style="--sw:linear-gradient(135deg,#fb7185,#f59e0b)"></button>
+            </div>
+          </div>
+          <label class="toggle-row"><span>Поверх всех окон</span><input type="checkbox" role="switch" class="sw" id="tg-pin"></label>
+          <label class="toggle-row"><span>Сворачивать в трей</span><input type="checkbox" role="switch" class="sw" id="tg-tray"></label>
+          <label class="toggle-row"><span>Запускать без звука</span><input type="checkbox" role="switch" class="sw" id="tg-mute"></label>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="kicker">Разогрев русской ленты</span>
+            <span data-icon="compass" class="card-ico"></span>
+          </div>
+          <div class="chip-grid">
+            <button type="button" class="chip-btn" data-path="/foryou">Рекомендации</button>
+            <button type="button" class="chip-btn" data-path="/explore">Обзор</button>
+            <button type="button" class="chip-btn" data-path="/tag/%D1%80%D0%B5%D0%BA">#рек</button>
+            <button type="button" class="chip-btn" data-path="/tag/%D1%80%D0%B5%D0%BA%D0%BE%D0%BC%D0%B5%D0%BD%D0%B4%D0%B0%D1%86%D0%B8%D0%B8">#рекомендации</button>
+            <button type="button" class="chip-btn" data-path="/tag/%D1%82%D1%80%D0%B5%D0%BD%D0%B4">#тренд</button>
+            <button type="button" class="chip-btn" data-path="/tag/%D1%8E%D0%BC%D0%BE%D1%80">#юмор</button>
+          </div>
+          <button type="button" id="btn-reset-region" class="btn btn-soft btn-sm"><span data-icon="rotate-cw"></span> Сбросить регион и куки</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="kicker">Горячие клавиши</span>
+            <span data-icon="keyboard" class="card-ico"></span>
+          </div>
+          <div class="hk-grid">
+            <div><kbd>Пробел</kbd><span>Пауза</span></div>
+            <div><kbd>J / K</kbd><span>Листать</span></div>
+            <div><kbd>M / L</kbd><span>Звук / лайк</span></div>
+            <div><kbd>Ctrl+Shift+D</kbd><span>MP4 HD</span></div>
+            <div><kbd>Ctrl+Shift+P</kbd><span>Сменить узел</span></div>
+            <div><kbd>Ctrl+Shift+M</kbd><span>Эта панель</span></div>
+          </div>
+        </div>
+
+        <div class="btn-2">
+          <button type="button" id="btn-open-dl" class="btn btn-soft btn-sm"><span data-icon="folder-open"></span> Загрузки MP4</button>
+          <button type="button" id="btn-open-data" class="btn btn-soft btn-sm"><span data-icon="folder-open"></span> Данные</button>
+        </div>
+      </div>
+
+      <!-- TAB: LOGS -->
+      <div id="tab-logs" class="tab-panel" role="tabpanel" hidden>
+        <div class="card logs-card">
+          <div class="card-head">
+            <span class="kicker">Журнал (без секретов)</span>
+            <button type="button" id="btn-copy-logs" class="btn btn-soft btn-sm"><span data-icon="copy"></span> Копировать</button>
+          </div>
+          <div class="log-filters" role="group" aria-label="Фильтр логов">
+            <button type="button" class="lf-btn active" data-lvl="all">Все</button>
+            <button type="button" class="lf-btn" data-lvl="info">Инфо</button>
+            <button type="button" class="lf-btn" data-lvl="warn">Предупр.</button>
+            <button type="button" class="lf-btn" data-lvl="error">Ошибки</button>
+          </div>
+          <div id="logs-box" class="logs-box"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="icons.js"></script>
+  <script src="hud-bridge.js"></script>
+  <script src="hud.js"></script>
+</body>
+</html>
