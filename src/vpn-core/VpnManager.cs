@@ -123,7 +123,6 @@ namespace FarvaterPc
             cands.Add(Path.Combine(baseDir, "xray.exe"));
             cands.Add(Path.Combine(baseDir, "xray", "xray.exe"));
             cands.Add(Path.Combine(baseDir, "vendor", "xray", "xray.exe"));
-            cands.Add(Path.Combine(exeDir ?? "", "vendor", "xray", "xray.exe"));
             foreach (string c in cands)
             {
                 try { if (!string.IsNullOrEmpty(c) && File.Exists(c) && new FileInfo(c).Length > 1024 * 1024) return c; } catch { }
